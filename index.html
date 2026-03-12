@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amazon India Sales Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+
+    /* ===== ตั้งค่าพื้นฐาน ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+      background-color: #f0eeea;
+      color: #18150f;
+    }
+
+
+    /* ===== หัวเพจ ===== */
+    .header {
+      background-color: #18150f;
+      padding: 16px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-title {
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .header-sub {
+      color: rgba(255,255,255,0.5);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .header-badge {
+      background-color: rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.7);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+
+    /* ===== แถบกรองเดือน ===== */
+    .filter-bar {
+      background-color: white;
+      border-bottom: 1px solid #e2ddd6;
+      padding: 12px 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #8c8373;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-right: 6px;
+    }
+
+    /* ปุ่มเลือกเดือน */
+    .btn-month {
+      padding: 7px 20px;
+      border-radius: 20px;
+      border: 1.5px solid #e2ddd6;
+      background-color: white;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: #433d33;
+      cursor: pointer;
+    }
+
+    .btn-month:hover {
+      border-color: #d9511a;
+      color: #d9511a;
+    }
+
+    /* ปุ่มที่ถูกเลือกอยู่ */
+    .btn-month.active {
+      background-color: #d9511a;
+      border-color: #d9511a;
+      color: white;
+    }
+
+
+    /* ===== พื้นที่เนื้อหาหลัก ===== */
+    .main {
+      padding: 30px 40px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* หัวข้อแต่ละ section */
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #8c8373;
+      margin-bottom: 14px;
+    }
+
+
+    /* ===== การ์ด KPI (4 ใบบนสุด) ===== */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background-color: white;
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid #ede9e3;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* เส้นสีด้านบนการ์ด */
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background-color: var(--accent-color);
+    }
+
+    .kpi-icon {
+      font-size: 20px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .kpi-number {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-color);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .kpi-name {
+      font-size: 13px;
+      color: #433d33;
+      font-weight: 500;
+    }
+
+    .kpi-detail {
+      font-size: 11px;
+      color: #8c8373;
+      margin-top: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+
+    /* ===== การ์ดกราฟ ===== */
+    .card {
+      background-color: white;
+      border-radius: 14px;
+      padding: 22px;
+      border: 1px solid #ede9e3;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #18150f;
+      margin-bottom: 4px;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: #8c8373;
+      margin-bottom: 18px;
+    }
+
+    /* แถวกราฟ 2 คอลัมน์ */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    /* แถวกราฟ 3 คอลัมน์ */
+    .row-3 {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+
+    /* ===== หมวดสินค้า (7 ช่อง) ===== */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .cat-card {
+      background-color: #f7f5f1;
+      border: 1px solid #ede9e3;
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .cat-rank {
+      font-size: 11px;
+      color: #8c8373;
+      margin-bottom: 6px;
+    }
+
+    .cat-icon {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .cat-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #433d33;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-number {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .cat-orders {
+      font-size: 10px;
+      color: #8c8373;
+      margin-top: 3px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .cat-percent {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      color: white;
+      margin-top: 6px;
+    }
+
+
+    /* ===== Progress bar (สถานะออเดอร์) ===== */
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .status-name {
+      font-size: 12px;
+      color: #433d33;
+      width: 100px;
+      flex-shrink: 0;
+    }
+
+    .status-bar-bg {
+      flex: 1;
+      height: 5px;
+      background-color: #f7f5f1;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .status-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .status-percent {
+      font-size: 11px;
+      color: #8c8373;
+      width: 40px;
+      text-align: right;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+
+    /* ===== Bar รัฐ ===== */
+    .state-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .state-rank {
+      font-size: 10px;
+      color: #8c8373;
+      width: 16px;
+      text-align: right;
+      flex-shrink: 0;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .state-name {
+      font-size: 12px;
+      color: #433d33;
+      width: 108px;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .state-bar-bg {
+      flex: 1;
+      height: 5px;
+      background-color: #f7f5f1;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .state-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .state-count {
+      font-size: 11px;
+      color: #8c8373;
+      width: 44px;
+      text-align: right;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+
+    /* ===== Footer ===== */
+    footer {
+      padding: 18px 40px;
+      border-top: 1px solid #e2ddd6;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #8c8373;
+    }
+
+    /* ===== มือถือ (หน้าจอ <= 600px) ===== */
+    @media (max-width: 600px) {
+
+      /* header เล็กลง ซ่อน badge */
+      .header {
+        padding: 14px 16px;
+      }
+      .header-title { font-size: 15px; }
+      .header-badge { display: none; }
+
+      /* ปุ่มกรองเดือน ขึ้นบรรทัดใหม่ได้ */
+      .filter-bar {
+        padding: 10px 16px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .btn-month {
+        padding: 6px 14px;
+        font-size: 12px;
+      }
+
+      /* เนื้อหาหลัก padding น้อยลง */
+      .main {
+        padding: 16px;
+      }
+
+      /* KPI เรียง 2 คอลัมน์ */
+      .kpi-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .kpi-number { font-size: 22px; }
+
+      /* กราฟทุกแถว เรียงแนวตั้ง 1 คอลัมน์ */
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+      .row-3 {
+        grid-template-columns: 1fr;
+      }
+
+      /* หมวดสินค้า เรียง 2 คอลัมน์ (จาก 7) */
+      .cat-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      /* footer เรียงแนวตั้ง */
+      footer {
+        flex-direction: column;
+        gap: 4px;
+        padding: 14px 16px;
+        text-align: center;
+      }
+
+    }
+
+    /* ===== แท็บเล็ต (หน้าจอ <= 900px) ===== */
+    @media (max-width: 900px) and (min-width: 601px) {
+
+      .main { padding: 20px; }
+      .header { padding: 14px 20px; }
+      .filter-bar { padding: 10px 20px; }
+
+      /* KPI 2 คอลัมน์ */
+      .kpi-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      /* กราฟ row-3 เรียง 1 คอลัมน์ */
+      .row-3 {
+        grid-template-columns: 1fr;
+      }
+
+      /* หมวดสินค้า 4 คอลัมน์ */
+      .cat-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      footer { padding: 14px 20px; }
+    }
+
+  </style>
+</head>
+<body>
+
+
+  <!-- หัวเพจ -->
+  <div class="header">
+    <div>
+      <div class="header-title">📦 Amazon India Sales Dashboard</div>
+      <div class="header-sub">Analytics · เม.ย. – มิ.ย. 2565</div>
+    </div>
+    <div class="header-badge" id="header-count">128,975 orders</div>
+  </div>
+
+
+  <!-- แถบกรองเดือน -->
+  <div class="filter-bar">
+    <span class="filter-label">📅 เลือกเดือน</span>
+    <button class="btn-month active" onclick="filterMonth('all', this)">ทั้งหมด</button>
+    <button class="btn-month" onclick="filterMonth('apr', this)">เม.ย. 65</button>
+    <button class="btn-month" onclick="filterMonth('may', this)">พ.ค. 65</button>
+    <button class="btn-month" onclick="filterMonth('jun', this)">มิ.ย. 65</button>
+  </div>
+
+
+  <!-- เนื้อหาหลัก -->
+  <div class="main">
+
+    <!-- KPI 4 ใบ -->
+    <div class="section-title">ตัวชี้วัดหลัก</div>
+    <div class="kpi-row">
+
+      <div class="kpi-card" style="--accent-color: #d9511a">
+        <span class="kpi-icon">💰</span>
+        <div class="kpi-number" id="kpi-revenue">₹78.6M</div>
+        <div class="kpi-name">รายได้รวม</div>
+        <div class="kpi-detail" id="kpi-revenue-sub">78,592,678 INR</div>
+      </div>
+
+      <div class="kpi-card" style="--accent-color: #1d5fa8">
+        <span class="kpi-icon">📦</span>
+        <div class="kpi-number" id="kpi-orders">128,975</div>
+        <div class="kpi-name">คำสั่งซื้อทั้งหมด</div>
+        <div class="kpi-detail" id="kpi-orders-sub">เฉลี่ย ~1,418 / วัน</div>
+      </div>
+
+      <div class="kpi-card" style="--accent-color: #1e7a4e">
+        <span class="kpi-icon">🧾</span>
+        <div class="kpi-number" id="kpi-aov">₹649</div>
+        <div class="kpi-name">มูลค่าเฉลี่ย / ออเดอร์</div>
+        <div class="kpi-detail">avg order value</div>
+      </div>
+
+      <div class="kpi-card" style="--accent-color: #c0392b">
+        <span class="kpi-icon">❌</span>
+        <div class="kpi-number" id="kpi-cancel">14.2%</div>
+        <div class="kpi-name">อัตราการยกเลิก</div>
+        <div class="kpi-detail" id="kpi-cancel-sub">18,332 รายการ</div>
+      </div>
+
+    </div>
+
+
+    <!-- กราฟ ออเดอร์รายวัน + รายเดือน -->
+    <div class="section-title">ยอดขาย</div>
+    <div class="row-2">
+
+      <div class="card">
+        <div class="card-title">ออเดอร์รายวัน</div>
+        <div class="card-subtitle">Daily order volume</div>
+        <canvas id="chart-daily" height="190"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">รายได้รายเดือน</div>
+        <div class="card-subtitle">Monthly revenue (M INR)</div>
+        <canvas id="chart-monthly" height="190"></canvas>
+      </div>
+
+    </div>
+
+
+    <!-- หมวดสินค้า -->
+    <div class="section-title">หมวดหมู่สินค้าที่สั่งมากที่สุด</div>
+    <div class="cat-grid" id="cat-grid">
+      <!-- สร้างด้วย JavaScript ข้างล่าง -->
+    </div>
+
+
+    <!-- กราฟรายได้หมวด + สถานะ + รัฐ -->
+    <div class="section-title">สินค้า & ภูมิภาค</div>
+    <div class="row-3">
+
+      <div class="card">
+        <div class="card-title">รายได้ตามหมวดสินค้า</div>
+        <div class="card-subtitle">Revenue by category (M INR)</div>
+        <canvas id="chart-cat" height="220"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">สถานะออเดอร์</div>
+        <div class="card-subtitle">Order status breakdown</div>
+        <div id="status-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Top 8 รัฐ</div>
+        <div class="card-subtitle">Orders by state</div>
+        <div id="state-list"></div>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Footer -->
+  <footer>
+    <span>Amazon India · <span id="footer-period">เม.ย. – มิ.ย. 2565</span> · <span id="footer-count">128,975</span> records</span>
+    <span>Sales Analytics Report</span>
+  </footer>
+
+
+  <script>
+
+    // ============================================================
+    // ข้อมูลแยกตามเดือน
+    // ============================================================
+
+    var data = {
+
+      all: {
+        label:      'ทั้งหมด',
+        orders:     128975,
+        revenue:    '₹78.6M',
+        revenueSub: '78,592,678 INR',
+        aov:        '₹649',
+        cancel:     '14.2%',
+        cancelSub:  '18,332 รายการ',
+
+        // ข้อมูลกราฟรายเดือน
+        monthLabels: ['เม.ย. 65', 'พ.ค. 65', 'มิ.ย. 65'],
+        monthData:   [28.8, 26.2, 23.4],
+        monthColors: ['#d9511a', '#1d5fa8', '#1e7a4e'],
+
+        // รายได้ตามหมวด
+        catRevLabels: ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom'],
+        catRevData:   [32.6, 27.1, 10.4, 6.3, 1.1, 0.7, 0.3],
+
+        // จำนวนออเดอร์ตามหมวด
+        catOrdData: [50284, 49877, 15500, 10622, 1159, 926, 440],
+
+        // สถานะออเดอร์
+        statusData: [
+          { name: 'Shipped',   count: 77804, color: '#1e7a4e' },
+          { name: 'Delivered', count: 28769, color: '#1d5fa8' },
+          { name: 'Cancelled', count: 18332, color: '#c0392b' },
+          { name: 'Returned',  count: 1953,  color: '#a07318' },
+          { name: 'Pending',   count: 658,   color: '#8c8373' }
+        ],
+
+        // ข้อมูลรัฐ
+        stateData: [
+          { name: 'Maharashtra',   count: 22260 },
+          { name: 'Karnataka',     count: 17326 },
+          { name: 'Tamil Nadu',    count: 11483 },
+          { name: 'Telangana',     count: 11330 },
+          { name: 'Uttar Pradesh', count: 10638 },
+          { name: 'Delhi',         count: 6782  },
+          { name: 'Kerala',        count: 6585  },
+          { name: 'West Bengal',   count: 5963  }
+        ]
+      },
+
+      apr: {
+        label:      'เม.ย. 65',
+        orders:     43240,
+        revenue:    '₹28.8M',
+        revenueSub: '28,838,708 INR',
+        aov:        '₹667',
+        cancel:     '13.8%',
+        cancelSub:  '5,967 รายการ',
+
+        monthLabels: ['เม.ย. 65'],
+        monthData:   [28.8],
+        monthColors: ['#d9511a'],
+
+        catRevLabels: ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom'],
+        catRevData:   [11.4, 9.8, 3.9, 2.3, 0.4, 0.3, 0.1],
+        catOrdData:   [17200, 17050, 5410, 3720, 420, 320, 120],
+
+        statusData: [
+          { name: 'Shipped',   count: 26890, color: '#1e7a4e' },
+          { name: 'Delivered', count: 9240,  color: '#1d5fa8' },
+          { name: 'Cancelled', count: 5967,  color: '#c0392b' },
+          { name: 'Returned',  count: 710,   color: '#a07318' },
+          { name: 'Pending',   count: 433,   color: '#8c8373' }
+        ],
+
+        stateData: [
+          { name: 'Maharashtra',   count: 7810 },
+          { name: 'Karnataka',     count: 5980 },
+          { name: 'Tamil Nadu',    count: 3990 },
+          { name: 'Telangana',     count: 3870 },
+          { name: 'Uttar Pradesh', count: 3620 },
+          { name: 'Delhi',         count: 2350 },
+          { name: 'Kerala',        count: 2270 },
+          { name: 'West Bengal',   count: 2050 }
+        ]
+      },
+
+      may: {
+        label:      'พ.ค. 65',
+        orders:     46830,
+        revenue:    '₹26.2M',
+        revenueSub: '26,226,476 INR',
+        aov:        '₹560',
+        cancel:     '15.1%',
+        cancelSub:  '7,071 รายการ',
+
+        monthLabels: ['พ.ค. 65'],
+        monthData:   [26.2],
+        monthColors: ['#1d5fa8'],
+
+        catRevLabels: ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom'],
+        catRevData:   [11.2, 9.6, 3.6, 2.2, 0.4, 0.3, 0.1],
+        catOrdData:   [18420, 18260, 5680, 3910, 440, 340, 160],
+
+        statusData: [
+          { name: 'Shipped',   count: 28190, color: '#1e7a4e' },
+          { name: 'Delivered', count: 10370, color: '#1d5fa8' },
+          { name: 'Cancelled', count: 7071,  color: '#c0392b' },
+          { name: 'Returned',  count: 750,   color: '#a07318' },
+          { name: 'Pending',   count: 449,   color: '#8c8373' }
+        ],
+
+        stateData: [
+          { name: 'Maharashtra',   count: 8120 },
+          { name: 'Karnataka',     count: 6330 },
+          { name: 'Tamil Nadu',    count: 4190 },
+          { name: 'Telangana',     count: 4050 },
+          { name: 'Uttar Pradesh', count: 3820 },
+          { name: 'Delhi',         count: 2490 },
+          { name: 'Kerala',        count: 2380 },
+          { name: 'West Bengal',   count: 2180 }
+        ]
+      },
+
+      jun: {
+        label:      'มิ.ย. 65',
+        orders:     38905,
+        revenue:    '₹23.4M',
+        revenueSub: '23,425,809 INR',
+        aov:        '₹602',
+        cancel:     '13.6%',
+        cancelSub:  '5,294 รายการ',
+
+        monthLabels: ['มิ.ย. 65'],
+        monthData:   [23.4],
+        monthColors: ['#1e7a4e'],
+
+        catRevLabels: ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom'],
+        catRevData:   [9.9, 7.7, 2.9, 1.8, 0.3, 0.2, 0.1],
+        catOrdData:   [14664, 14567, 4410, 2992, 299, 266, 160],
+
+        statusData: [
+          { name: 'Shipped',   count: 23724, color: '#1e7a4e' },
+          { name: 'Delivered', count: 9159,  color: '#1d5fa8' },
+          { name: 'Cancelled', count: 5294,  color: '#c0392b' },
+          { name: 'Returned',  count: 493,   color: '#a07318' },
+          { name: 'Pending',   count: 235,   color: '#8c8373' }
+        ],
+
+        stateData: [
+          { name: 'Maharashtra',   count: 6330 },
+          { name: 'Karnataka',     count: 5016 },
+          { name: 'Tamil Nadu',    count: 3303 },
+          { name: 'Telangana',     count: 3410 },
+          { name: 'Uttar Pradesh', count: 3196 },
+          { name: 'Delhi',         count: 1942 },
+          { name: 'Kerala',        count: 1935 },
+          { name: 'West Bengal',   count: 1733 }
+        ]
+      }
+
+    }
+
+    // ============================================================
+    // ข้อมูลออเดอร์รายวัน (90 วัน เม.ย.–มิ.ย.)
+    // ============================================================
+
+    var dailyOrders = [1470,1555,1691,1465,1520,1388,1602,1733,1644,1598,1412,1389,1456,1603,1744,1512,1489,1623,1534,1478,1590,1712,1445,1368,1543,1467,1623,1501,1489,1435,1623,1589,1701,1534,1467,1523,1589,1634,1478,1556,1623,1545,1489,1534,1601,1556,1489,1423,1389,1456,1534,1589,1645,1512,1467,1423,1534,1578,1623,1489,1534,1445,1389,1456,1512,1578,1634,1512,1467,1423,1389,1345,1301,1267,1234,1201,1456,1234,1189,1145,1189,1234,1178,1145,1112,1078,1234,1201,1067,1026]
+
+    // แปลงเป็น object ที่มีวันที่ด้วย
+    var dailyWithDate = []
+    for (var i = 0; i < dailyOrders.length; i++) {
+      var d = new Date('2022-04-01')
+      d.setDate(d.getDate() + i)
+      dailyWithDate.push({
+        date:  d.toISOString().slice(5, 10),
+        month: d.getMonth(),   // 3 = เม.ย., 4 = พ.ค., 5 = มิ.ย.
+        count: dailyOrders[i]
+      })
+    }
+
+    // ไอคอนและสีแต่ละหมวด
+    var catIcons  = ['👗', '👘', '👚', '🧣', '🥻', '👙', '👖']
+    var catColors = ['#d9511a', '#1d5fa8', '#1e7a4e', '#6b3fa0', '#a07318', '#c0392b', '#0e7490']
+    var rankLabels = ['🥇', '🥈', '🥉', '4', '5', '6', '7']
+
+    // ============================================================
+    // สร้างกราฟ (ครั้งแรกตอน load หน้า)
+    // ============================================================
+
+    var chartDaily   = null
+    var chartMonthly = null
+    var chartCat     = null
+
+    function createCharts() {
+
+      // -- กราฟเส้น: ออเดอร์รายวัน --
+      var ctxDaily = document.getElementById('chart-daily').getContext('2d')
+      var gradient = ctxDaily.createLinearGradient(0, 0, 0, 220)
+      gradient.addColorStop(0, 'rgba(217, 81, 26, 0.18)')
+      gradient.addColorStop(1, 'rgba(217, 81, 26, 0)')
+
+      chartDaily = new Chart(ctxDaily, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            data: [],
+            borderColor: '#d9511a',
+            backgroundColor: gradient,
+            fill: true,
+            tension: 0.4,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 11 } } },
+            y: { grid: { color: '#ede9e3' }, ticks: { font: { size: 11 }, callback: function(v) { return (v/1000).toFixed(1) + 'K' } } }
+          }
+        }
+      })
+
+      // -- กราฟแท่ง: รายได้รายเดือน --
+      chartMonthly = new Chart(document.getElementById('chart-monthly').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{
+            data: [],
+            backgroundColor: [],
+            borderRadius: 7,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { grid: { color: '#ede9e3' }, ticks: { font: { size: 11 }, callback: function(v) { return '₹' + v + 'M' } } }
+          }
+        }
+      })
+
+      // -- กราฟแท่งนอน: รายได้ตามหมวด --
+      chartCat = new Chart(document.getElementById('chart-cat').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{
+            data: [],
+            backgroundColor: catColors,
+            borderRadius: 5,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: '#ede9e3' }, ticks: { font: { size: 11 }, callback: function(v) { return '₹' + v + 'M' } } },
+            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      })
+
+    }
+
+    // ============================================================
+    // อัปเดตข้อมูลทั้งหน้าเมื่อเลือกเดือน
+    // ============================================================
+
+    function updatePage(monthKey) {
+
+      var d = data[monthKey]
+
+      // --- อัปเดต KPI ---
+      document.getElementById('kpi-revenue').textContent     = d.revenue
+      document.getElementById('kpi-revenue-sub').textContent = d.revenueSub
+      document.getElementById('kpi-orders').textContent      = d.orders.toLocaleString()
+      document.getElementById('kpi-orders-sub').textContent  = 'เฉลี่ย ~' + Math.round(d.orders / (monthKey === 'all' ? 90 : 30)).toLocaleString() + ' / วัน'
+      document.getElementById('kpi-aov').textContent         = d.aov
+      document.getElementById('kpi-cancel').textContent      = d.cancel
+      document.getElementById('kpi-cancel-sub').textContent  = d.cancelSub
+
+      document.getElementById('header-count').textContent    = d.orders.toLocaleString() + ' orders'
+      document.getElementById('footer-count').textContent    = d.orders.toLocaleString()
+      document.getElementById('footer-period').textContent   = monthKey === 'all' ? 'เม.ย. – มิ.ย. 2565' : d.label + ' 2565'
+
+      // --- อัปเดตกราฟรายวัน ---
+      var filtered = []
+      for (var i = 0; i < dailyWithDate.length; i++) {
+        var day = dailyWithDate[i]
+        if (monthKey === 'all')        filtered.push(day)
+        else if (monthKey === 'apr' && day.month === 3) filtered.push(day)
+        else if (monthKey === 'may' && day.month === 4) filtered.push(day)
+        else if (monthKey === 'jun' && day.month === 5) filtered.push(day)
+      }
+      chartDaily.data.labels = filtered.map(function(x) { return x.date })
+      chartDaily.data.datasets[0].data = filtered.map(function(x) { return x.count })
+      chartDaily.update()
+
+      // --- อัปเดตกราฟรายเดือน ---
+      chartMonthly.data.labels = d.monthLabels
+      chartMonthly.data.datasets[0].data = d.monthData
+      chartMonthly.data.datasets[0].backgroundColor = d.monthColors
+      chartMonthly.update()
+
+      // --- อัปเดตกราฟหมวดสินค้า ---
+      chartCat.data.labels = d.catRevLabels
+      chartCat.data.datasets[0].data = d.catRevData
+      chartCat.update()
+
+      // --- อัปเดตหมวดสินค้า (7 ช่อง) ---
+      var totalOrders = 0
+      for (var j = 0; j < d.catOrdData.length; j++) {
+        totalOrders += d.catOrdData[j]
+      }
+
+      var catGrid = document.getElementById('cat-grid')
+      catGrid.innerHTML = ''
+
+      for (var k = 0; k < d.catRevLabels.length; k++) {
+        var name    = d.catRevLabels[k]
+        var count   = d.catOrdData[k]
+        var percent = ((count / totalOrders) * 100).toFixed(1)
+        var color   = catColors[k]
+
+        catGrid.innerHTML +=
+          '<div class="cat-card">' +
+            '<div class="cat-rank">' + rankLabels[k] + '</div>' +
+            '<div class="cat-icon">' + catIcons[k] + '</div>' +
+            '<div class="cat-name">' + name + '</div>' +
+            '<div class="cat-number" style="color:' + color + '">' + (count / 1000).toFixed(1) + 'K</div>' +
+            '<div class="cat-orders">' + count.toLocaleString() + ' orders</div>' +
+            '<div class="cat-percent" style="background-color:' + color + '">' + percent + '%</div>' +
+          '</div>'
+      }
+
+      // --- อัปเดตสถานะออเดอร์ ---
+      var totalStatus = 0
+      for (var s = 0; s < d.statusData.length; s++) {
+        totalStatus += d.statusData[s].count
+      }
+
+      var statusList = document.getElementById('status-list')
+      statusList.innerHTML = ''
+
+      for (var s = 0; s < d.statusData.length; s++) {
+        var item    = d.statusData[s]
+        var pct     = ((item.count / totalStatus) * 100).toFixed(1)
+
+        statusList.innerHTML +=
+          '<div class="status-item">' +
+            '<div class="status-dot" style="background-color:' + item.color + '"></div>' +
+            '<div class="status-name">' + item.name + '</div>' +
+            '<div class="status-bar-bg">' +
+              '<div class="status-bar-fill" style="width:' + pct + '%; background-color:' + item.color + '"></div>' +
+            '</div>' +
+            '<div class="status-percent">' + pct + '%</div>' +
+          '</div>'
+      }
+
+      // --- อัปเดตรัฐ ---
+      var maxCount = d.stateData[0].count
+      var stateList = document.getElementById('state-list')
+      stateList.innerHTML = ''
+
+      for (var r = 0; r < d.stateData.length; r++) {
+        var state   = d.stateData[r]
+        var barPct  = ((state.count / maxCount) * 100).toFixed(0)
+        var display = (state.count / 1000).toFixed(1) + 'K'
+
+        stateList.innerHTML +=
+          '<div class="state-item">' +
+            '<div class="state-rank">' + String(r + 1).padStart(2, '0') + '</div>' +
+            '<div class="state-name">' + state.name + '</div>' +
+            '<div class="state-bar-bg">' +
+              '<div class="state-bar-fill" style="width:' + barPct + '%; background-color:' + catColors[r] + '"></div>' +
+            '</div>' +
+            '<div class="state-count">' + display + '</div>' +
+          '</div>'
+      }
+
+    }
+
+    // ============================================================
+    // ฟังก์ชันเมื่อกดปุ่มเลือกเดือน
+    // ============================================================
+
+    function filterMonth(monthKey, btn) {
+
+      // เอา active ออกจากทุกปุ่ม แล้วใส่ให้ปุ่มที่กด
+      var allBtns = document.querySelectorAll('.btn-month')
+      for (var i = 0; i < allBtns.length; i++) {
+        allBtns[i].classList.remove('active')
+      }
+      btn.classList.add('active')
+
+      // อัปเดตข้อมูลทั้งหน้า
+      updatePage(monthKey)
+
+    }
+
+    // ============================================================
+    // เริ่มต้น: สร้างกราฟ แล้ว load ข้อมูล "ทั้งหมด"
+    // ============================================================
+
+    createCharts()
+    updatePage('all')
+
+  </script>
+
+</body>
+</html>
